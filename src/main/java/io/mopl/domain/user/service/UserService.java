@@ -206,53 +206,58 @@ public class UserService {
       return searchUsersViaDatabase(emailLike, roleEqual, isLocked, cursor, null, limit, sortBy, sortDirection);
     }
 
-    OpenSearchCursorResponse<UserDocument> searchResponse = userSearchRepository.searchUsersByCursor(
-        emailLike, roleEqual, isLocked, parseSortValues(cursor), limit, sortBy, sortDirection
-    );
-
-    if (searchResponse.content() == null || searchResponse.content().isEmpty()) {
-      return new CursorResponse<>(
-          List.of(), null, null, false, 0L, sortBy, sortDirection
+    try {
+      OpenSearchCursorResponse<UserDocument> searchResponse = userSearchRepository.searchUsersByCursor(
+          emailLike, roleEqual, isLocked, parseSortValues(cursor), limit, sortBy, sortDirection
       );
+
+      if (searchResponse.content() == null || searchResponse.content().isEmpty()) {
+        return new CursorResponse<>(
+            List.of(), null, null, false, 0L, sortBy, sortDirection
+        );
+      }
+
+      List<UUID> userIds = searchResponse.content().stream()
+          .map(UserDocument::getId)
+          .toList();
+
+      List<User> users = userRepository.findAllByIdIn(userIds);
+
+      Map<UUID, User> userMap = users.stream()
+          .collect(Collectors.toMap(User::getId, user -> user));
+
+      List<User> orderedUsers = userIds.stream()
+          .map(userMap::get)
+          .filter(Objects::nonNull)
+          .toList();
+
+      List<UserDto> dtoList = orderedUsers.stream()
+          .map(userMapper::toDto)
+          .toList();
+
+      String nextCursor = null;
+      if (searchResponse.nextSortValues() != null && !searchResponse.nextSortValues().isEmpty()) {
+        String joined = searchResponse.nextSortValues().stream()
+            .map(Object::toString)
+            .collect(Collectors.joining(","));
+        nextCursor = java.util.Base64.getEncoder().encodeToString(joined.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      }
+
+      UUID nextIdAfter = !userIds.isEmpty() ? userIds.get(userIds.size() - 1) : null;
+
+      return new CursorResponse<>(
+          dtoList,
+          nextCursor,
+          nextIdAfter,
+          searchResponse.hasNext(),
+          searchResponse.totalCount(),
+          sortBy,
+          sortDirection
+      );
+    } catch (Exception e) {
+      log.error("OpenSearch query failed. Fallback to database search.", e);
+      return searchUsersViaDatabase(emailLike, roleEqual, isLocked, cursor, null, limit, sortBy, sortDirection);
     }
-
-    List<UUID> userIds = searchResponse.content().stream()
-        .map(UserDocument::getId)
-        .toList();
-
-    List<User> users = userRepository.findAllByIdIn(userIds);
-
-    Map<UUID, User> userMap = users.stream()
-        .collect(Collectors.toMap(User::getId, user -> user));
-
-    List<User> orderedUsers = userIds.stream()
-        .map(userMap::get)
-        .filter(Objects::nonNull)
-        .toList();
-
-    List<UserDto> dtoList = orderedUsers.stream()
-        .map(userMapper::toDto)
-        .toList();
-
-    String nextCursor = null;
-    if (searchResponse.nextSortValues() != null && !searchResponse.nextSortValues().isEmpty()) {
-      String joined = searchResponse.nextSortValues().stream()
-          .map(Object::toString)
-          .collect(Collectors.joining(","));
-      nextCursor = java.util.Base64.getEncoder().encodeToString(joined.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-    }
-
-    UUID nextIdAfter = !userIds.isEmpty() ? userIds.get(userIds.size() - 1) : null;
-
-    return new CursorResponse<>(
-        dtoList,
-        nextCursor,
-        nextIdAfter,
-        searchResponse.hasNext(),
-        searchResponse.totalCount(),
-        sortBy,
-        sortDirection
-    );
   }
 
   private CursorResponse<UserDto> searchUsersViaDatabase(

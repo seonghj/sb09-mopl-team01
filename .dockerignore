@@ -3,7 +3,7 @@
 .gradle
 .idea
 .env
-.env.*
+.env
 build
 logs
 uploads

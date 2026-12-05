@@ -12,8 +12,8 @@ __pycache__/
 *.py[cod]
 
 .env
-.env.*
-!.env.example
+.env
+!.env
 *.env
 *.pem
 *.key

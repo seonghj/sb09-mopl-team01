@@ -74,7 +74,7 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
-      password: ""
+      password: ${REDIS_PASSWORD:}
       ssl:
         enabled: ${REDIS_SSL_ENABLED:false}
       connect-timeout: ${REDIS_CONNECT_TIMEOUT:2s}
@@ -145,7 +145,7 @@ management:
     type: redis
 
 jwt:
-  secret: ${JWT_SECRET}
+  secret: ${JWT_SECRET:ZGVmYXVsdFNlY3JldEtleVRoYXRJc0F0TGVhc3QzMkNoYXJhY3RlcnNMb25n}
   access-token-validity-seconds: ${JWT_ACCESS_TOKEN_VALIDITY_SECONDS:3600}
   refresh-token-validity-seconds: ${JWT_REFRESH_TOKEN_VALIDITY_SECONDS:604800}
   max-active-tokens: ${JWT_MAX_ACTIVE_TOKENS:1}
@@ -213,9 +213,9 @@ mopl:
       recovery-max-backoff: ${WATCHING_SESSION_REDIS_RECOVERY_MAX_BACKOFF:PT5M}
   admin:
     enabled: ${ADMIN_INITIALIZER_ENABLED:false}
-    username: ${ADMIN_USERNAME:}
-    email: ${ADMIN_EMAIL:}
-    password: ${ADMIN_PASSWORD:}
+    username: ${ADMIN_USERNAME:admin}
+    email: ${ADMIN_EMAIL:admin@admin.com}
+    password: ${ADMIN_PASSWORD:admin1234}
   external:
     timeout:
       connect-seconds: ${EXTERNAL_API_CONNECT_TIMEOUT_SECONDS:3}
